@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>رفيقي الذكي للألعاب</title>
+    <style>
+        body {
+            background: #101827;
+            color: white;
+            font-family: Arial, sans-serif;
+            text-align: center;
+            padding: 20px;
+        }
+        .container {
+            max-width: 450px;
+            margin: auto;
+            background: #1e293b;
+            padding: 25px;
+            border-radius: 18px;
+        }
+        h1 { color: #38bdf8; }
+        button {
+            background: #0284c7;
+            color: white;
+            border: none;
+            padding: 15px;
+            border-radius: 10px;
+            margin: 8px;
+            width: 90%;
+            font-size: 17px;
+        }
+        #result {
+            background: #334155;
+            padding: 15px;
+            border-radius: 10px;
+            margin-top: 20px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>رفيقي الذكي 🎮</h1>
+        <p>مساعدك الذكي أثناء اللعب</p>
+
+        <button onclick="startAssistant()">تشغيل المساعد</button>
+        <button onclick="analyzeScreen()">تحليل الشاشة</button>
+        <button onclick="talk()">التحدث مع رفيقي</button>
+
+        <div id="result">
+            أهلاً بك! أنا جاهز لمساعدتك.
+        </div>
+    </div>
+
+    <script>
+        function startAssistant() {
+            document.getElementById("result
