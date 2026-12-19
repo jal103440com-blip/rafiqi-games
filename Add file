@@ -1,9 +1,18 @@
-APP_NAME = "رفيقي الذكي للألعاب"
-VERSION = "1.0.0"
+from flask import Flask, render_template
 
-def main():
-    print("مرحباً بك في رفيقي الذكي للألعاب!")
-    print("أنا مساعدك أثناء اللعب.")
+app = Flask(__name__)
+
+@app.route("/")
+def home():
+    return render_template("index.html")
+
+@app.route("/status")
+def status():
+    return {
+        "app": "رفيقي الذكي للألعاب",
+        "status": "running",
+        "version": "1.0.0"
+    }
 
 if __name__ == "__main__":
-    main()
+    app.run(host="0.0.0.0", port=5000, debug=False)
