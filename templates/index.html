@@ -1,57 +1,127 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>رفيقي الذكي للألعاب</title>
-    <style>
-        body {
-            background: #101827;
-            color: white;
-            font-family: Arial, sans-serif;
-            text-align: center;
-            padding: 20px;
-        }
-        .container {
-            max-width: 450px;
-            margin: auto;
-            background: #1e293b;
-            padding: 25px;
-            border-radius: 18px;
-        }
-        h1 { color: #38bdf8; }
-        button {
-            background: #0284c7;
-            color: white;
-            border: none;
-            padding: 15px;
-            border-radius: 10px;
-            margin: 8px;
-            width: 90%;
-            font-size: 17px;
-        }
-        #result {
-            background: #334155;
-            padding: 15px;
-            border-radius: 10px;
-            margin-top: 20px;
-        }
-    </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>رفيقي الذكي للألعاب</title>
+<style>
+body {
+    background:#101827;
+    color:white;
+    font-family:Arial;
+    text-align:center;
+    padding:20px;
+}
+.container {
+    max-width:450px;
+    margin:auto;
+    background:#1e293b;
+    padding:25px;
+    border-radius:18px;
+}
+h1 {color:#38bdf8}
+button {
+    background:#0284c7;
+    color:white;
+    border:0;
+    padding:15px;
+    border-radius:10px;
+    margin:8px;
+    width:90%;
+    font-size:17px;
+}
+#result {
+    background:#334155;
+    padding:18px;
+    border-radius:10px;
+    margin-top:20px;
+    min-height:50px;
+}
+</style>
 </head>
 <body>
-    <div class="container">
-        <h1>رفيقي الذكي 🎮</h1>
-        <p>مساعدك الذكي أثناء اللعب</p>
+<div class="container">
+<h1>رفيقي الذكي 🎮</h1>
+<p>مساعدك الذكي أثناء اللعب</p>
 
-        <button onclick="startAssistant()">تشغيل المساعد</button>
-        <button onclick="analyzeScreen()">تحليل الشاشة</button>
-        <button onclick="talk()">التحدث مع رفيقي</button>
+<button onclick="startAssistant()">تشغيل المساعد</button>
+<button onclick="listen()">🎙️ تحدث مع رفيقي</button>
+<button onclick="analyzeScreen()">تحليل الشاشة</button>
+<button onclick="stopSpeaking()">إيقاف الصوت</button>
 
-        <div id="result">
-            أهلاً بك! أنا جاهز لمساعدتك.
-        </div>
-    </div>
+<div id="result">أهلاً بك! أنا رفيقك الذكي.</div>
+</div>
 
-    <script>
-        function startAssistant() {
-            document.getElementById("result
+<script>
+function show(text) {
+    document.getElementById("result").innerText = text;
+}
+
+function speak(text) {
+    if (!window.speechSynthesis) {
+        show("متصفحك لا يدعم القراءة الصوتية.");
+        return;
+    }
+    speechSynthesis.cancel();
+    let msg = new SpeechSynthesisUtterance(text);
+    msg.lang = "ar-SA";
+    msg.rate = 0.9;
+    speechSynthesis.speak(msg);
+}
+
+function startAssistant() {
+    let text = "أهلاً بك، أنا رفيقي الذكي. أنا جاهز لمساعدتك أثناء اللعب.";
+    show(text);
+    speak(text);
+}
+
+function listen() {
+    const Recognition = window.SpeechRecognition ||
+                        window.webkitSpeechRecognition;
+
+    if (!Recognition) {
+        show("التعرف على الصوت غير مدعوم في هذا المتصفح. جرّب Chrome.");
+        return;
+    }
+
+    const recognition = new Recognition();
+    recognition.lang = "ar-SA";
+    recognition.continuous = false;
+    recognition.interimResults = false;
+
+    show("أنا أستمع إليك الآن... تحدث 🎙️");
+
+    recognition.onresult = function(event) {
+        let words = event.results[0][0].transcript;
+        show("أنت قلت: " + words);
+
+        let reply = "سمعتك تقول: " + words +
+                    ". أنا جاهز لمساعدتك في اللعبة.";
+
+        speak(reply);
+    };
+
+    recognition.onerror = function(event) {
+        show("حدثت مشكلة في الميكروفون: " + event.error);
+    };
+
+    recognition.onend = function() {
+        console.log("انتهى الاستماع");
+    };
+
+    recognition.start();
+}
+
+function analyzeScreen() {
+    show("ميزة تحليل شاشة اللعبة قيد التطوير.");
+}
+
+function stopSpeaking() {
+    if (window.speechSynthesis) {
+        speechSynthesis.cancel();
+    }
+    show("تم إيقاف الصوت.");
+}
+</script>
+</body>
+</html>
