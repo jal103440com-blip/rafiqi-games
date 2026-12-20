@@ -154,24 +154,26 @@ async function sendMessage() {
 }
 
 function listen() {
+    if (window.Android && typeof Android.startVoice === "function") {
+        show("رفيقي يستمع إليك الآن... 🎙️");
+        Android.startVoice();
+        return;
+    }
+
     const Recognition = window.SpeechRecognition ||
                         window.webkitSpeechRecognition;
 
     if (!Recognition) {
-        show("التعرف على الصوت غير مدعوم. جرّب Chrome.");
+        show("التعرف على الصوت غير مدعوم.");
         return;
     }
 
     const recognition = new Recognition();
-
     recognition.lang = "ar-SA";
-
-    show("أنا أستمع إليك الآن... تحدث 🎙️");
 
     recognition.onresult = function(event) {
         document.getElementById("message").value =
             event.results[0][0].transcript;
-
         sendMessage();
     };
 
@@ -181,6 +183,19 @@ function listen() {
 
     recognition.start();
 }
+
+window.onNativeSpeechResult = function(text) {
+    document.getElementById("message").value = text;
+    if (text.trim()) sendMessage();
+};
+
+window.onNativeSpeechStatus = function(text) {
+    show(text);
+};
+
+window.onNativeSpeechError = function(text) {
+    show(text);
+};
 
 async function analyzeScreen() {
     const file = document.getElementById("screenImage").files[0];
