@@ -154,22 +154,18 @@ async function sendMessage() {
 }
 
 function listen() {
-    if (window.Android && typeof Android.startVoice === "function") {
-        show("رفيقي يستمع إليك الآن... 🎙️");
-        Android.startVoice();
-        return;
-    }
-
     const Recognition = window.SpeechRecognition ||
                         window.webkitSpeechRecognition;
 
     if (!Recognition) {
-        show("التعرف على الصوت غير مدعوم.");
+        show("التعرف على الصوت غير مدعوم. جرّب Chrome.");
         return;
     }
 
     const recognition = new Recognition();
     recognition.lang = "ar-SA";
+
+    show("أنا أستمع إليك الآن... تحدث 🎙️");
 
     recognition.onresult = function(event) {
         document.getElementById("message").value =
