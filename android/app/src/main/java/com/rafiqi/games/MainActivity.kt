@@ -13,7 +13,9 @@ import android.speech.RecognitionListener
 import android.speech.SpeechRecognizer.RESULTS_RECOGNITION
 import android.widget.LinearLayout
 import android.widget.TextView
+import android.widget.Button
 import android.view.View
+import android.provider.Settings
 import java.util.Locale
 
 class MainActivity : Activity() {
@@ -24,6 +26,7 @@ class MainActivity : Activity() {
 
     private val FILE_REQUEST = 100
     private val AUDIO_PERMISSION = 101
+    private val OVERLAY_PERMISSION = 102
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -37,14 +40,28 @@ class MainActivity : Activity() {
         title.setPadding(20, 30, 20, 20)
         layout.addView(title)
 
-        web = WebView(this)
+        val overlayButton = Button(this)
+        overlayButton.text = "تشغيل النافذة العائمة 🎮"
+        overlayButton.setOnClickListener {
+            if (Settings.canDrawOverlays(this)) {
+                startService(Intent(this, FloatingService::class.java))
+            } else {
+                startActivityForResult(
+                    Intent(
+                        Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
+                        Uri.parse("package:$packageName")
+                    ),
+                    OVERLAY_PERMISSION
+                )
+            }
+        }
+        layout.addView(overlayButton)
 
+        web = WebView(this)
         web.settings.javaScriptEnabled = true
         web.settings.domStorageEnabled = true
         web.settings.allowFileAccess = true
-
         web.addJavascriptInterface(this, "Android")
-
         web.webViewClient = WebViewClient()
 
         web.webChromeClient = object : WebChromeClient() {
@@ -61,20 +78,17 @@ class MainActivity : Activity() {
                 }
             }
 
-
             override fun onShowFileChooser(
                 view: WebView,
                 callback: ValueCallback<Array<Uri>>,
                 params: FileChooserParams
             ): Boolean {
-
                 fileCallback?.onReceiveValue(null)
                 fileCallback = callback
 
                 val intent = Intent(Intent.ACTION_GET_CONTENT)
                 intent.type = "image/*"
                 intent.addCategory(Intent.CATEGORY_OPENABLE)
-
                 startActivityForResult(intent, FILE_REQUEST)
                 return true
             }
@@ -82,11 +96,14 @@ class MainActivity : Activity() {
 
         web.loadUrl("http://127.0.0.1:5000")
 
-        layout.addView(web, LinearLayout.LayoutParams(
-            LinearLayout.LayoutParams.MATCH_PARENT,
-            0,
-            1f
-        ))
+        layout.addView(
+            web,
+            LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                0,
+                1f
+            )
+        )
 
         setContentView(layout)
     }
@@ -96,7 +113,6 @@ class MainActivity : Activity() {
         runOnUiThread {
             if (checkSelfPermission(Manifest.permission.RECORD_AUDIO)
                 != PackageManager.PERMISSION_GRANTED) {
-
                 requestPermissions(
                     arrayOf(Manifest.permission.RECORD_AUDIO),
                     AUDIO_PERMISSION
@@ -114,7 +130,6 @@ class MainActivity : Activity() {
         }
 
         speechRecognizer?.destroy()
-
         speechRecognizer = SpeechRecognizer.createSpeechRecognizer(this)
 
         speechRecognizer?.setRecognitionListener(object : RecognitionListener {
@@ -135,7 +150,6 @@ class MainActivity : Activity() {
             override fun onResults(results: Bundle?) {
                 val text = results?.getStringArrayList(RESULTS_RECOGNITION)
                     ?.firstOrNull() ?: ""
-
                 sendToWeb("onNativeSpeechResult", text)
             }
 
@@ -157,10 +171,7 @@ class MainActivity : Activity() {
     private fun sendToWeb(function: String, value: String) {
         val safe = org.json.JSONObject.quote(value)
         web.post {
-            web.evaluateJavascript(
-                "window.$function($safe)",
-                null
-            )
+            web.evaluateJavascript("window.$function($safe)", null)
         }
     }
 
@@ -188,7 +199,11 @@ class MainActivity : Activity() {
     ) {
         super.onActivityResult(requestCode, resultCode, data)
 
-        if (requestCode == FILE_REQUEST) {
+        if (requestCode == OVERLAY_PERMISSION) {
+            if (Settings.canDrawOverlays(this)) {
+                startService(Intent(this, FloatingService::class.java))
+            }
+        } else if (requestCode == FILE_REQUEST) {
             val result = if (resultCode == Activity.RESULT_OK && data?.data != null) {
                 arrayOf(data.data!!)
             } else {

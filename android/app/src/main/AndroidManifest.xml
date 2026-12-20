@@ -9,7 +9,9 @@
         android:label="رفيقي الذكي"
         android:usesCleartextTraffic="true"
         android:allowBackup="true">
-
+<service
+    android:name=".FloatingService"
+    android:exported="false"/>
         <activity
             android:name=".MainActivity"
             android:exported="true">

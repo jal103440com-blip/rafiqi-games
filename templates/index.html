@@ -154,30 +154,12 @@ async function sendMessage() {
 }
 
 function listen() {
-    const Recognition = window.SpeechRecognition ||
-                        window.webkitSpeechRecognition;
-
-    if (!Recognition) {
-        show("التعرف على الصوت غير مدعوم. جرّب Chrome.");
-        return;
+    if (window.Android && typeof Android.startVoice === "function") {
+        show("جارٍ تشغيل الميكروفون... 🎙️");
+        Android.startVoice();
+    } else {
+        show("الاتصال بميكروفون Android غير متاح.");
     }
-
-    const recognition = new Recognition();
-    recognition.lang = "ar-SA";
-
-    show("أنا أستمع إليك الآن... تحدث 🎙️");
-
-    recognition.onresult = function(event) {
-        document.getElementById("message").value =
-            event.results[0][0].transcript;
-        sendMessage();
-    };
-
-    recognition.onerror = function(event) {
-        show("مشكلة في الميكروفون: " + event.error);
-    };
-
-    recognition.start();
 }
 
 window.onNativeSpeechResult = function(text) {
