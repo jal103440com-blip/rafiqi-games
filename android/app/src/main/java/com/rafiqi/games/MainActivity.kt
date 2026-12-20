@@ -49,6 +49,19 @@ class MainActivity : Activity() {
 
         web.webChromeClient = object : WebChromeClient() {
 
+            override fun onPermissionRequest(request: PermissionRequest) {
+                val localPage = request.origin.scheme == "http" &&
+                    request.origin.host == "127.0.0.1"
+
+                if (localPage &&
+                    request.resources.contains(PermissionRequest.RESOURCE_AUDIO_CAPTURE)) {
+                    request.grant(arrayOf(PermissionRequest.RESOURCE_AUDIO_CAPTURE))
+                } else {
+                    request.deny()
+                }
+            }
+
+
             override fun onShowFileChooser(
                 view: WebView,
                 callback: ValueCallback<Array<Uri>>,
