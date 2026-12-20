@@ -10,13 +10,13 @@ body {
     color:white;
     font-family:Arial;
     text-align:center;
-    padding:20px;
+    padding:15px;
 }
 .container {
     max-width:450px;
     margin:auto;
     background:#1e293b;
-    padding:25px;
+    padding:20px;
     border-radius:18px;
 }
 h1 {color:#38bdf8}
@@ -24,55 +24,133 @@ button {
     background:#0284c7;
     color:white;
     border:0;
-    padding:15px;
+    padding:14px;
     border-radius:10px;
-    margin:8px;
+    margin:7px;
     width:90%;
     font-size:17px;
+}
+input {
+    width:85%;
+    padding:13px;
+    border-radius:10px;
+    border:0;
+    margin:10px;
+    font-size:16px;
 }
 #result {
     background:#334155;
     padding:18px;
     border-radius:10px;
     margin-top:20px;
-    min-height:50px;
+    min-height:70px;
+    white-space:pre-wrap;
+    text-align:right;
+    line-height:1.8;
 }
 </style>
 </head>
 <body>
 <div class="container">
+
 <h1>رفيقي الذكي 🎮</h1>
 <p>مساعدك الذكي أثناء اللعب</p>
 
+<label for="gameName">🎮 اسم اللعبة الحالية:</label>
+<input id="gameName" placeholder="اكتب اسم اللعبة..."
+       onchange="localStorage.setItem('rafiqiGame', this.value)">
+
+
 <button onclick="startAssistant()">تشغيل المساعد</button>
+
+<input id="message" placeholder="اكتب سؤالك لرفيقي...">
+
+<button onclick="sendMessage()">إرسال إلى رفيقي</button>
+
 <button onclick="listen()">🎙️ تحدث مع رفيقي</button>
-<button onclick="analyzeScreen()">تحليل الشاشة</button>
+
+<button onclick="document.getElementById('screenImage').click()">📷 اختر صورة اللعبة</button>
+<input type="file" id="screenImage" accept="image/*" hidden onchange="analyzeScreen()">
+
 <button onclick="stopSpeaking()">إيقاف الصوت</button>
 
 <div id="result">أهلاً بك! أنا رفيقك الذكي.</div>
+
 </div>
 
 <script>
+document.addEventListener("DOMContentLoaded", function() {
+    document.getElementById("gameName").value =
+        localStorage.getItem("rafiqiGame") || "بيتي الطيارة";
+});
+
+let conversationHistory = [];
+try {
+    conversationHistory = JSON.parse(localStorage.getItem("rafiqiHistory") || "[]");
+} catch (e) {
+    conversationHistory = [];
+}
+
+function saveHistory() {
+    localStorage.setItem("rafiqiHistory", JSON.stringify(conversationHistory.slice(-12)));
+}
+
 function show(text) {
     document.getElementById("result").innerText = text;
 }
 
 function speak(text) {
-    if (!window.speechSynthesis) {
-        show("متصفحك لا يدعم القراءة الصوتية.");
-        return;
-    }
+    if (!window.speechSynthesis) return;
+
     speechSynthesis.cancel();
+
     let msg = new SpeechSynthesisUtterance(text);
     msg.lang = "ar-SA";
     msg.rate = 0.9;
+
     speechSynthesis.speak(msg);
 }
 
 function startAssistant() {
-    let text = "أهلاً بك، أنا رفيقي الذكي. أنا جاهز لمساعدتك أثناء اللعب.";
+    let text = "أهلاً بك، أنا رفيقي الذكي. كيف أساعدك في لعبتك؟";
     show(text);
     speak(text);
+}
+
+async function sendMessage() {
+    let input = document.getElementById("message");
+    let question = input.value.trim();
+
+    if (!question) {
+        show("اكتب سؤالك أولاً.");
+        return;
+    }
+
+    show("رفيقي يفكر الآن...");
+
+    try {
+        let response = await fetch("/chat", {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify({message: "اللعبة الحالية: " + (document.getElementById("gameName").value || "غير محددة") + "\\nسؤالي: " + question, history: conversationHistory})
+        });
+
+        let data = await response.json();
+
+        show(data.reply || "لم تصل إجابة.");
+        if (data.reply) {
+            conversationHistory.push({role: "user", text: question});
+            conversationHistory.push({role: "model", text: data.reply});
+            conversationHistory = conversationHistory.slice(-12);
+            saveHistory();
+            speak(data.reply);
+        }
+
+    } catch (error) {
+        show("تعذر الاتصال. تأكد من تشغيل التطبيق والإنترنت.");
+    }
 }
 
 function listen() {
@@ -80,46 +158,67 @@ function listen() {
                         window.webkitSpeechRecognition;
 
     if (!Recognition) {
-        show("التعرف على الصوت غير مدعوم في هذا المتصفح. جرّب Chrome.");
+        show("التعرف على الصوت غير مدعوم. جرّب Chrome.");
         return;
     }
 
     const recognition = new Recognition();
+
     recognition.lang = "ar-SA";
-    recognition.continuous = false;
-    recognition.interimResults = false;
 
     show("أنا أستمع إليك الآن... تحدث 🎙️");
 
     recognition.onresult = function(event) {
-        let words = event.results[0][0].transcript;
-        show("أنت قلت: " + words);
+        document.getElementById("message").value =
+            event.results[0][0].transcript;
 
-        let reply = "سمعتك تقول: " + words +
-                    ". أنا جاهز لمساعدتك في اللعبة.";
-
-        speak(reply);
+        sendMessage();
     };
 
     recognition.onerror = function(event) {
-        show("حدثت مشكلة في الميكروفون: " + event.error);
-    };
-
-    recognition.onend = function() {
-        console.log("انتهى الاستماع");
+        show("مشكلة في الميكروفون: " + event.error);
     };
 
     recognition.start();
 }
 
-function analyzeScreen() {
-    show("ميزة تحليل شاشة اللعبة قيد التطوير.");
+async function analyzeScreen() {
+    const file = document.getElementById("screenImage").files[0];
+    if (!file) {
+        show("اختر صورة من هاتفك أولاً.");
+        return;
+    }
+
+    show("رفيقي يحلل صورة اللعبة الآن...");
+
+    const form = new FormData();
+    form.append("image", file);
+    form.append("history", JSON.stringify([...conversationHistory, {role: "user", text: "اللعبة الحالية: " + (document.getElementById("gameName").value || "غير محددة")} ]));
+
+    try {
+        const response = await fetch("/analyze", {
+            method: "POST",
+            body: form
+        });
+        const data = await response.json();
+        show(data.reply || "لم تصل نتيجة التحليل.");
+        if (data.reply) {
+            conversationHistory.push({role: "user", text: "حلل صورة اللعبة."});
+            conversationHistory.push({role: "model", text: data.reply});
+            conversationHistory = conversationHistory.slice(-12);
+            saveHistory();
+            speak(data.reply);
+        }
+    } catch (error) {
+        show("تعذر الاتصال بخادم تحليل الصور.");
+    }
 }
 
 function stopSpeaking() {
     if (window.speechSynthesis) {
         speechSynthesis.cancel();
     }
+
     show("تم إيقاف الصوت.");
 }
 </script>

@@ -1,0 +1,8 @@
+__pycache__/
+*.pyc
+rafiqi_memory.db
+*.db
+app_backup.py
+app_memory_backup.py
+templates/index_backup.html
+.env
